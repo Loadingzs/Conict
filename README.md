@@ -60,7 +60,19 @@ O script cria o banco `sistema_farmacia`, tabelas, produtos iniciais e as coluna
 
 ### 3. Configurar e iniciar
 
-Em `main.py`, ajuste `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD` e `MYSQL_DB` para seu ambiente. Defina também uma chave de sessão própria em `app.secret_key`.
+Em `main.py`, ajuste `MYSQL_HOST`, `MYSQL_USER` e `MYSQL_DB` para seu ambiente.
+A senha do MySQL é lida de `MYSQL_PASSWORD`; a chave de sessão é lida de
+`FLASK_SECRET_KEY`. Configure essas variáveis antes de iniciar a aplicação.
+Exemplo no PowerShell, substituindo os marcadores pelos valores do seu ambiente:
+
+```powershell
+$env:MYSQL_PASSWORD = "SUA_SENHA_MYSQL"
+$env:FLASK_SECRET_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
+```
+
+Se a chave de sessão não for definida, é gerada uma chave temporária; nesse caso, reiniciar
+o processo invalida as sessões. Para manter as sessões entre reinícios, reutilize uma chave
+própria protegida no ambiente. A senha não definida fica vazia. Não grave valores reais no Git.
 
 ```bash
 python main.py
@@ -94,7 +106,7 @@ Conict/
 4. Confirme o pagamento simulado e consulte `/meus-pedidos`.
 5. Com a conta administrativa, cadastre e edite um produto.
 
-## Testes do carrinho sem MySQL
+## Testes sem MySQL
 
 Com o ambiente virtual ativado, instale a dependência de teste e execute:
 
@@ -103,13 +115,19 @@ python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-Os 10 testes HTTP usam sessões sintéticas e bloqueiam qualquer conexão ao MySQL. Cobrem
+Os 10 testes do carrinho usam sessões sintéticas e bloqueiam qualquer conexão ao MySQL. Cobrem
 quantidades negativas, zero, frações, booleanos, valores fora do `INT` do banco, JSON inválido,
 IDs inválidos, sessão não autenticada e atualização dos totais. Inteiros em texto continuam
 aceitos para manter o funcionamento do campo de quantidade da interface. Entradas rejeitadas
 não alteram o carrinho. Não é necessário instalar Flask-MySQLdb para executar esses testes;
 o adaptador é substituído apenas no ambiente de teste. Isso não valida estoque nem a integração
 do checkout com o banco.
+
+Os sete testes do endereço de pagamento usam SQL real em um modelo reduzido de SQLite
+em memória. Verificam que pedidos de outros clientes, inexistentes ou inválidos não alteram
+endereço, pedido, estoque ou carrinho, além do fluxo autorizado e do rollback em falhas.
+O modelo não cria banco persistente nem conecta ao MySQL; não substitui uma integração
+com esse servidor ou testes de concorrência do estoque.
 
 ## Estado atual
 
