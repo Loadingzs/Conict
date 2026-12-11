@@ -35,7 +35,10 @@ def carregar_app_sem_banco():
         "MySQLdb.cursors": cursores,
         "conict_test_app": modulo,
     }
-    with patch.dict(sys.modules, substitutos), patch("os.makedirs"):
+    ambiente = {"MYSQL_PASSWORD": "synthetic-test-password",
+                "FLASK_SECRET_KEY": "synthetic-test-key"}
+    with patch.dict(sys.modules, substitutos), patch("os.makedirs"), \
+            patch.dict("os.environ", ambiente):
         spec.loader.exec_module(modulo)
     modulo.app.config.update(TESTING=True, SECRET_KEY="synthetic-test-session-key")
     return modulo.app

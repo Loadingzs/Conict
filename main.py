@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from flask_mysqldb import MySQL
 import MySQLdb.cursors
 import os
+import secrets
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -9,9 +10,9 @@ app = Flask(__name__)
 # Configurações do MySQL
 app.config['MYSQL_HOST'] = 'localhost'
 app.config['MYSQL_USER'] = 'root'
-app.config['MYSQL_PASSWORD'] = '1234'
+app.config['MYSQL_PASSWORD'] = os.environ.get('MYSQL_PASSWORD', '')
 app.config['MYSQL_DB'] = 'sistema_farmacia'
-app.secret_key = 'abcd1234'
+app.secret_key = os.environ.get('FLASK_SECRET_KEY') or secrets.token_hex(32)
 
 # Configurações de upload
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
@@ -401,6 +402,12 @@ def salvar_endereco_pagamento():
     cursor = mysql.connection.cursor(MySQLdb.cursors.DictCursor)
     
     try:
+        cursor.execute("SELECT id FROM pedidos WHERE id = %s AND cliente_id = %s",
+                       (pedido_id, session['id']))
+        if not cursor.fetchone():
+            flash("Pedido não encontrado.", "danger")
+            return redirect(url_for('meus_pedidos'))
+
         cursor.execute("INSERT INTO enderecos (cliente_id, cep, logradouro, numero, complemento, bairro, cidade, estado) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)", (session['id'], cep, logradouro, numero, complemento, bairro, cidade, estado))
         endereco_id = cursor.lastrowid
         
